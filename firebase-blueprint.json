@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "DairyFarmProfile": {
+      "title": "DairyFarmProfile",
+      "description": "Profil paramétrique d'une ferme laitière québécoise (Ferme Maskita ou fermes 1 à 17 GTEA).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "rank": { "type": "integer" },
+        "isReference": { "type": "boolean" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "region": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "managerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "producerNumber": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "herdNumber": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "cowsMilking": { "type": "integer" },
+        "cowsDry": { "type": "integer" },
+        "heifers": { "type": "integer" },
+        "quotaKgMgPerDay": { "type": "number" },
+        "milkPerCowKgYear": { "type": "number" },
+        "fatPercent": { "type": "number" },
+        "proteinPercent": { "type": "number" },
+        "lactosePercent": { "type": "number" },
+        "somaticCellAvg": { "type": "integer" },
+        "forageHectares": { "type": "number" },
+        "cornSilageHectares": { "type": "number" },
+        "cornGrainHectares": { "type": "number" },
+        "soyHectares": { "type": "number" },
+        "barleyHectares": { "type": "number" },
+        "barnType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "debtRatio": { "type": "number" },
+        "interestRate": { "type": "number" },
+        "quotaValuePerKg": { "type": "number" },
+        "landValuePerHa": { "type": "number" },
+        "machineryValue": { "type": "number" },
+        "buildingValue": { "type": "number" },
+        "ownerDrawings": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "rank", "isReference", "name", "region", "address",
+        "managerName", "producerNumber", "herdNumber", "cowsMilking", "cowsDry",
+        "heifers", "quotaKgMgPerDay", "milkPerCowKgYear", "fatPercent",
+        "proteinPercent", "lactosePercent", "somaticCellAvg", "forageHectares",
+        "cornSilageHectares", "cornGrainHectares", "soyHectares", "barleyHectares",
+        "barnType", "debtRatio", "interestRate", "quotaValuePerKg", "landValuePerHa",
+        "machineryValue", "buildingValue", "ownerDrawings", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "SwineFarmProfile": {
+      "title": "SwineFarmProfile",
+      "description": "Profil paramétrique d'une ferme porcine naisseur-finisseur pour le module budget et planification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "region": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sowsCount": { "type": "integer" },
+        "pigsSoldPerSowYear": { "type": "number" },
+        "cornGrainHectares": { "type": "number" },
+        "soyHectares": { "type": "number" },
+        "barleyHectares": { "type": "number" },
+        "marketHogPricePer100Kg": { "type": "number" },
+        "feedPriceIndex": { "type": "number" },
+        "debtRatio": { "type": "number" },
+        "interestRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "name", "region", "sowsCount", "pigsSoldPerSowYear",
+        "cornGrainHectares", "soyHectares", "barleyHectares",
+        "marketHogPricePer100Kg", "feedPriceIndex", "debtRatio", "interestRate",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "QueryLog": {
+      "title": "QueryLog",
+      "description": "Historique des requêtes analytiques et ajustements appliqués sur les fermes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "question": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "targetScope": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "appliedAdjustment": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "question", "summary", "targetScope", "appliedAdjustment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/dairyFarms/{farmId}": {
+      "schema": { "$ref": "#/entities/DairyFarmProfile" },
+      "description": "Fermes laitières personnalisées ou sauvegardées par l'utilisateur."
+    },
+    "/users/{userId}/swineFarms/{farmId}": {
+      "schema": { "$ref": "#/entities/SwineFarmProfile" },
+      "description": "Fermes porcines naisseur-finisseur sauvegardées par l'utilisateur."
+    },
+    "/users/{userId}/queryLogs/{logId}": {
+      "schema": { "$ref": "#/entities/QueryLog" },
+      "description": "Journal des requêtes et ajustements automatisés par utilisateur."
+    }
+  }
+}

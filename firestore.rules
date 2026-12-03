@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-deny catch-all)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Helpers: DairyFarmProfile (split to stay well within Rules AST depth)
+    function hasExactDairyKeys(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'rank', 'isReference', 'name', 'region', 'address',
+        'managerName', 'producerNumber', 'herdNumber', 'cowsMilking', 'cowsDry',
+        'heifers', 'quotaKgMgPerDay', 'milkPerCowKgYear', 'fatPercent',
+        'proteinPercent', 'lactosePercent', 'somaticCellAvg', 'forageHectares',
+        'cornSilageHectares', 'cornGrainHectares', 'soyHectares', 'barleyHectares',
+        'barnType', 'debtRatio', 'interestRate', 'quotaValuePerKg', 'landValuePerHa',
+        'machineryValue', 'buildingValue', 'ownerDrawings', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'rank', 'isReference', 'name', 'region', 'address',
+        'managerName', 'producerNumber', 'herdNumber', 'cowsMilking', 'cowsDry',
+        'heifers', 'quotaKgMgPerDay', 'milkPerCowKgYear', 'fatPercent',
+        'proteinPercent', 'lactosePercent', 'somaticCellAvg', 'forageHectares',
+        'cornSilageHectares', 'cornGrainHectares', 'soyHectares', 'barleyHectares',
+        'barnType', 'debtRatio', 'interestRate', 'quotaValuePerKg', 'landValuePerHa',
+        'machineryValue', 'buildingValue', 'ownerDrawings', 'notes', 'createdAt', 'updatedAt'
+      ]);
+    }
+
+    function isValidDairyMeta(data, userId, farmId) {
+      return data.id is string && data.id == farmId &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.rank is int && data.rank >= 0 && data.rank <= 999 &&
+        data.isReference is bool &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 80 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 160 &&
+        data.managerName is string && data.managerName.size() >= 2 && data.managerName.size() <= 100 &&
+        data.producerNumber is string && data.producerNumber.size() >= 4 && data.producerNumber.size() <= 24 &&
+        data.herdNumber is string && data.herdNumber.size() >= 4 && data.herdNumber.size() <= 24 &&
+        data.barnType is string && data.barnType.size() >= 2 && data.barnType.size() <= 80 &&
+        data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidDairyHerdAndCrops(data) {
+      return data.cowsMilking is int && data.cowsMilking >= 5 && data.cowsMilking <= 2000 &&
+        data.cowsDry is int && data.cowsDry >= 0 && data.cowsDry <= 500 &&
+        data.heifers is int && data.heifers >= 0 && data.heifers <= 2000 &&
+        data.quotaKgMgPerDay is number && data.quotaKgMgPerDay >= 5 && data.quotaKgMgPerDay <= 3000 &&
+        data.milkPerCowKgYear is number && data.milkPerCowKgYear >= 4000 && data.milkPerCowKgYear <= 16000 &&
+        data.fatPercent is number && data.fatPercent >= 3.0 && data.fatPercent <= 6.5 &&
+        data.proteinPercent is number && data.proteinPercent >= 2.5 && data.proteinPercent <= 5.0 &&
+        data.lactosePercent is number && data.lactosePercent >= 4.0 && data.lactosePercent <= 6.5 &&
+        data.somaticCellAvg is int && data.somaticCellAvg >= 20 && data.somaticCellAvg <= 1500 &&
+        data.forageHectares is number && data.forageHectares >= 0 && data.forageHectares <= 2000 &&
+        data.cornSilageHectares is number && data.cornSilageHectares >= 0 && data.cornSilageHectares <= 2000 &&
+        data.cornGrainHectares is number && data.cornGrainHectares >= 0 && data.cornGrainHectares <= 2000 &&
+        data.soyHectares is number && data.soyHectares >= 0 && data.soyHectares <= 2000 &&
+        data.barleyHectares is number && data.barleyHectares >= 0 && data.barleyHectares <= 2000;
+    }
+
+    function isValidDairyFinance(data) {
+      return data.debtRatio is number && data.debtRatio >= 0 && data.debtRatio <= 0.95 &&
+        data.interestRate is number && data.interestRate >= 0 && data.interestRate <= 0.25 &&
+        data.quotaValuePerKg is number && data.quotaValuePerKg >= 0 && data.quotaValuePerKg <= 100000 &&
+        data.landValuePerHa is number && data.landValuePerHa >= 0 && data.landValuePerHa <= 200000 &&
+        data.machineryValue is number && data.machineryValue >= 0 && data.machineryValue <= 20000000 &&
+        data.buildingValue is number && data.buildingValue >= 0 && data.buildingValue <= 30000000 &&
+        data.ownerDrawings is number && data.ownerDrawings >= 0 && data.ownerDrawings <= 2000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDairyFarm(data, userId, farmId) {
+      return hasExactDairyKeys(data) &&
+        isValidDairyMeta(data, userId, farmId) &&
+        isValidDairyHerdAndCrops(data) &&
+        isValidDairyFinance(data);
+    }
+
+    // Validation Helpers: SwineFarmProfile
+    function hasExactSwineKeys(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'region', 'sowsCount', 'pigsSoldPerSowYear',
+        'cornGrainHectares', 'soyHectares', 'barleyHectares',
+        'marketHogPricePer100Kg', 'feedPriceIndex', 'debtRatio', 'interestRate',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'region', 'sowsCount', 'pigsSoldPerSowYear',
+        'cornGrainHectares', 'soyHectares', 'barleyHectares',
+        'marketHogPricePer100Kg', 'feedPriceIndex', 'debtRatio', 'interestRate',
+        'createdAt', 'updatedAt'
+      ]);
+    }
+
+    function isValidSwineValues(data, userId, farmId) {
+      return data.id is string && data.id == farmId &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 80 &&
+        data.sowsCount is int && data.sowsCount >= 20 && data.sowsCount <= 10000 &&
+        data.pigsSoldPerSowYear is number && data.pigsSoldPerSowYear >= 12 && data.pigsSoldPerSowYear <= 40 &&
+        data.cornGrainHectares is number && data.cornGrainHectares >= 0 && data.cornGrainHectares <= 5000 &&
+        data.soyHectares is number && data.soyHectares >= 0 && data.soyHectares <= 5000 &&
+        data.barleyHectares is number && data.barleyHectares >= 0 && data.barleyHectares <= 5000 &&
+        data.marketHogPricePer100Kg is number && data.marketHogPricePer100Kg >= 80 && data.marketHogPricePer100Kg <= 450 &&
+        data.feedPriceIndex is number && data.feedPriceIndex >= 0.5 && data.feedPriceIndex <= 2.5 &&
+        data.debtRatio is number && data.debtRatio >= 0 && data.debtRatio <= 0.95 &&
+        data.interestRate is number && data.interestRate >= 0 && data.interestRate <= 0.25 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSwineFarm(data, userId, farmId) {
+      return hasExactSwineKeys(data) && isValidSwineValues(data, userId, farmId);
+    }
+
+    // Validation Helper: QueryLog
+    function isValidQueryLog(data, userId, logId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'question', 'summary', 'targetScope', 'appliedAdjustment', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'question', 'summary', 'targetScope', 'appliedAdjustment', 'createdAt'
+      ]) &&
+      data.id is string && data.id == logId &&
+      data.ownerId is string && data.ownerId == userId &&
+      data.question is string && data.question.size() >= 2 && data.question.size() <= 500 &&
+      data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 2000 &&
+      data.targetScope is string && data.targetScope.size() >= 2 && data.targetScope.size() <= 80 &&
+      data.appliedAdjustment is bool &&
+      data.createdAt is timestamp;
+    }
+
+    // Dairy Farms Collection
+    match /users/{userId}/dairyFarms/{farmId} {
+      allow get: if isOwner(userId) && isValidId(farmId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(farmId)
+        && isValidDairyFarm(incoming(), userId, farmId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(farmId)
+        && isValidDairyFarm(incoming(), userId, farmId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'region', 'address', 'managerName', 'producerNumber', 'herdNumber',
+          'cowsMilking', 'cowsDry', 'heifers', 'quotaKgMgPerDay', 'milkPerCowKgYear',
+          'fatPercent', 'proteinPercent', 'lactosePercent', 'somaticCellAvg',
+          'forageHectares', 'cornSilageHectares', 'cornGrainHectares', 'soyHectares',
+          'barleyHectares', 'barnType', 'debtRatio', 'interestRate', 'quotaValuePerKg',
+          'landValuePerHa', 'machineryValue', 'buildingValue', 'ownerDrawings',
+          'notes', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(farmId);
+    }
+
+    // Swine Farms Collection
+    match /users/{userId}/swineFarms/{farmId} {
+      allow get: if isOwner(userId) && isValidId(farmId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(farmId)
+        && isValidSwineFarm(incoming(), userId, farmId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(farmId)
+        && isValidSwineFarm(incoming(), userId, farmId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'region', 'sowsCount', 'pigsSoldPerSowYear',
+          'cornGrainHectares', 'soyHectares', 'barleyHectares',
+          'marketHogPricePer100Kg', 'feedPriceIndex', 'debtRatio', 'interestRate',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(farmId);
+    }
+
+    // Query Logs Collection
+    match /users/{userId}/queryLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(logId)
+        && isValidQueryLog(incoming(), userId, logId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+  }
+}

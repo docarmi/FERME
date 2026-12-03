@@ -1,0 +1,8 @@
+{
+  "name": "Générateur Ferme GTEA",
+  "description": "Générateur pédagogique de dossiers agricoles québécois (17 fermes laitières cohérentes inspirées de Ferme Maskita et module porcin naisseur-finisseur) pour le cours GTEA de l'ITAQ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
