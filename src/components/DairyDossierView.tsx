@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Download, FileDown, FileSpreadsheet, AlertTriangle } from 'lucide-react';
+import { BookOpen, CheckCircle2, Download, FileDown, FileSpreadsheet, AlertTriangle } from 'lucide-react';
 import { DairyFarmProfile, GeneratedDairyDossier } from '../types/farm';
+import { getFarmFamilyContext } from '../data/farmContexts';
+import { FarmContextView } from './FarmContextView';
 import { PlqLactanetReports } from './PlqLactanetReports';
 import { exportDairyWorkbook } from '../utils/exportExcel';
 import { exportSigaAccountsCsv, exportSigaJournalCsv } from '../utils/exportCsvSiga';
@@ -22,11 +24,12 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
   onSelectFarm,
   onUpdateFarm,
 }) => {
-  const [deliverableTab, setDeliverableTab] = useState<'plq' | 'finances' | 'siga' | 'paef' | 'audit'>('plq');
+  const [deliverableTab, setDeliverableTab] = useState<'plq' | 'finances' | 'siga' | 'paef' | 'audit' | 'context'>('plq');
   const [finSubTab, setFinSubTab] = useState<'res' | 'bil' | 'annexes' | 'notes'>('res');
   const [exportingXlsx, setExportingXlsx] = useState(false);
 
   const { profile, financials, sigaAccounts, sigaJournal, paef, crossChecks } = activeDossier;
+  const familyContext = getFarmFamilyContext(profile);
 
   const handleDownloadXlsx = async () => {
     setExportingXlsx(true);
@@ -77,9 +80,21 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setDeliverableTab('context')}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              deliverableTab === 'context'
+                ? 'border-emerald-800 bg-emerald-800 text-white'
+                : 'border-emerald-700/35 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Fiche famille
+          </button>
+          <button
+            type="button"
             disabled={exportingXlsx}
             onClick={handleDownloadXlsx}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162d4a] disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162d4a] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             {exportingXlsx ? 'Génération...' : 'Excel .xlsx (formules)'}
@@ -87,7 +102,7 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
           <button
             type="button"
             onClick={() => exportSigaAccountsCsv(activeDossier)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             CSV Plan SIGA
@@ -95,7 +110,7 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
           <button
             type="button"
             onClick={() => exportSigaJournalCsv(activeDossier)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             CSV Journal SIGA
@@ -103,7 +118,7 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
         </div>
       </div>
 
-      {/* 5 Deliverable Tabs */}
+      {/* 6 Deliverable Tabs */}
       <div className="no-print flex flex-wrap items-center gap-1 border-b border-slate-200">
         {(
           [
@@ -112,13 +127,14 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
             { id: 'siga', label: '3. Comptabilité SIGA' },
             { id: 'paef', label: '4. PAEF (Fumier & Cultures)' },
             { id: 'audit', label: '5. Paramètres & Soldes croisés' },
+            { id: 'context', label: '6. Contexte & Fiche famille' },
           ] as const
         ).map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setDeliverableTab(t.id)}
-            className={`border-b-2 px-4 py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+            className={`border-b-2 px-4 py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               deliverableTab === t.id
                 ? 'border-[#1E3A5F] text-[#1E3A5F]'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -814,6 +830,15 @@ export const DairyDossierView: React.FC<DairyDossierViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB 6: CONTEXTE & FICHE FAMILLE */}
+      {deliverableTab === 'context' && (
+        <FarmContextView
+          profile={profile}
+          context={familyContext}
+          totalHectares={paef.totalHectares}
+        />
       )}
     </div>
   );

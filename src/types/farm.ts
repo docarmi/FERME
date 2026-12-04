@@ -34,6 +34,44 @@ export interface DairyFarmProfile {
   notes: string;
 }
 
+export interface FarmPerson {
+  name: string;
+  age: string;
+  relation: string;
+  role: string;
+  intention5Years: string;
+}
+
+export interface FarmHistoryItem {
+  year: string;
+  event: string;
+}
+
+export interface FarmRelation {
+  parties: string;
+  summary: string;
+}
+
+export interface FarmFamilyContext {
+  farmId: string;
+  farmName: string;
+  municipalityRegion: string;
+  legalFormAndOwners: string;
+  dossierBenchmarks: string;
+  pdfUrl?: string;
+  pdfFileName?: string;
+  targetSalaries?: number;
+  baselineCows?: number;
+  people: FarmPerson[];
+  history: FarmHistoryItem[];
+  whoDecides: string;
+  relations: FarmRelation[];
+  stakes: string[];
+  strengths: string;
+  quotes: { text: string; speaker: string }[];
+  pedagogicalDisclaimer: string;
+}
+
 export interface SwineFarmProfile {
   id: string;
   ownerId: string;

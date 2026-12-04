@@ -357,7 +357,7 @@ app.post('/api/farms/import-document', async (req, res) => {
       return;
     }
 
-    const { targetType = 'dairy', files, instructions, nextRank = 18 } = req.body ?? {};
+    const { targetType = 'dairy', files, instructions, nextRank = 17 } = req.body ?? {};
     if (!Array.isArray(files) || files.length === 0) {
       res.status(400).json({ error: 'Veuillez téléverser au moins un fichier Excel, Word ou PDF.' });
       return;
@@ -624,14 +624,15 @@ app.post('/api/farms/query', async (req, res) => {
       return;
     }
 
-    const { question, activeFarmId, dairySummary, activeDairyDetail, swineSummary } = req.body ?? {};
+    const { question, activeFarmId, dairySummary, activeDairyDetail, activeFamilyContext, swineSummary } = req.body ?? {};
     if (!question || typeof question !== 'string') {
       res.status(400).json({ error: 'Le champ question est requis.' });
       return;
     }
 
-    const systemInstruction = `Tu es un conseiller en gestion agricole et comptabilité québécoise (programme GTEA de l'ITAQ, Saint-Hyacinthe), expert de SIGA, des relevés PLQ, des rapports Lactanet (RPT50060/RPT50140), du PAEF (REA) et des états financiers agricoles (Résultats, Avoir, Bilan, Flux, Annexes A à E).
+    const systemInstruction = `Tu es un conseiller en gestion agricole et comptabilité québécoise (programme GTEA de l'ITAQ, Saint-Hyacinthe), expert de SIGA, des relevés PLQ, des rapports Lactanet (RPT50060/RPT50140), du PAEF (REA) et des états financiers agricoles (Résultats, Avoir, Bilan, Flux, Annexes A à E), ainsi que de l'analyse humaine et familiale des fermes (Fiches famille : personnes, historique, gouvernance, relations, enjeux, citations).
 Réponds toujours en français clair, précis et chiffré à partir des données réelles fournies dans le contexte.
+- Si l'utilisateur pose une question sur les propriétaires, la relève, la dynamique humaine ou le contexte d'une ferme, appuie-toi fidèlement sur activeFamilyContext (Fiche famille) et croise-le avec les chiffres de la ferme.
 - Si l'utilisateur demande d'ajuster ou de modifier les paramètres d'une ferme laitière ou porcine, appelle l'outil proposeDairyAdjustment ou proposeSwineAdjustment avec les valeurs exactes demandées.
 - Si l'utilisateur demande un rapport comparatif ou une extraction multi-fermes, appelle l'outil buildAnalyticalReport ET fournis un bref commentaire.
 - Ne fabrique jamais de chiffres hors contexte; cite exactement les montants, litres, kg MG, CCS ou ratios fournis.`;
@@ -640,6 +641,7 @@ Réponds toujours en français clair, précis et chiffré à partir des données
       activeFarmId,
       dairyFarmsSummary: dairySummary,
       activeDairyDetail,
+      activeFamilyContext: activeFamilyContext ?? null,
       swineFarmsSummary: swineSummary,
     });
 

@@ -7,6 +7,7 @@ import {
   SwineBudgetDossier,
   SwineFarmProfile,
 } from '../types/farm';
+import { getFarmFamilyContext } from '../data/farmContexts';
 
 interface QueryAssistantViewProps {
   dairyDossiers: GeneratedDairyDossier[];
@@ -53,9 +54,9 @@ interface AnalyticalReportData {
 }
 
 const SUGGESTED_PROMPTS = [
-  'Compare la rentabilité nette, le revenu de lait et le ratio d’endettement des 17 fermes laitières.',
-  'Identifie les fermes dont le CCS dépasse 170 000 ou dont la satisfaction P₂O₅ PAEF dépasse 95 %.',
-  'Augmente le quota de la Ferme #2 (Bel-Horizon) à 175 kg MG/j avec 130 vaches et vérifie les soldes croisés.',
+  'Compare la rentabilité nette, le revenu de lait et le ratio d’endettement des 16 fermes laitières et de Ferme Maskita.',
+  'Croise les enjeux humains (Fiche famille) et la situation financière de la ferme active pour proposer 3 pistes de gestion.',
+  'Augmente le quota de Ferme Horizon Plus inc. à 155 kg MG/j avec 118 vaches et vérifie les soldes croisés.',
   'Simule une baisse du prix du porc à 195 $/100 kg sur la Porcherie Saint-Damase.',
 ];
 
@@ -117,6 +118,8 @@ export const QueryAssistantView: React.FC<QueryAssistantViewProps> = ({
         netIncome: s.financials.incomeStatement.netIncome,
       }));
 
+      const activeFamilyContext = getFarmFamilyContext(activeDairyDossier.profile);
+
       const res = await fetch('/api/farms/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -136,6 +139,7 @@ export const QueryAssistantView: React.FC<QueryAssistantViewProps> = ({
               phosphorusSatisfactionPct: activeDairyDossier.paef.phosphorusSatisfactionPct,
             },
           },
+          activeFamilyContext,
           swineSummary,
         }),
       });
@@ -214,7 +218,7 @@ export const QueryAssistantView: React.FC<QueryAssistantViewProps> = ({
             Re-questionnement des fermes, rapports sur mesure &amp; ajustements automatisés
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Interrogez les 17 fermes laitières ou le module porcin pour extraire des rapports comparatifs ou déclencher des ajustements avec vérification automatique des soldes croisés.
+            Interrogez les 16 fermes laitières (données comptables + Fiche famille), la ferme de référence Maskita ou le module porcin pour extraire des rapports comparatifs ou déclencher des ajustements.
           </p>
 
           <form

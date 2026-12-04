@@ -14,6 +14,7 @@ import {
   SigaAccount,
   SigaJournalEntry,
 } from '../types/farm';
+import { getFarmFamilyContext } from '../data/farmContexts';
 
 const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -670,7 +671,11 @@ export function generateDairyDossier(profile: DairyFarmProfile): GeneratedDairyD
   const customWork = round2(paef.totalHectares * 115);
   const fuelAndRepairs = round2(profile.machineryValue * 0.088 + paef.totalHectares * 95);
   const buildingRepairs = round2(profile.buildingValue * 0.018);
-  const wages = round2(Math.max(24000, (profile.cowsMilking - 30) * 980));
+  const familyCtx = getFarmFamilyContext(profile);
+  const wages =
+    !profile.isReference && familyCtx?.targetSalaries && familyCtx?.baselineCows
+      ? round2(familyCtx.targetSalaries * (profile.cowsMilking / familyCtx.baselineCows))
+      : round2(Math.max(24000, (profile.cowsMilking - 30) * 980));
   const taxesAndInsurance = round2(paef.totalHectares * 68 + profile.buildingValue * 0.011);
   const utilitiesAndAdmin = round2(11500 + profile.cowsMilking * 105);
   const shortTermInterest = round2((profile.cowsMilking * 240) * (profile.interestRate + 0.02));

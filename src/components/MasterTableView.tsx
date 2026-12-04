@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Edit3, FileUp, Plus, Search, AlertTriangle, ArrowRight, X } from 'lucide-react';
+import { BookOpen, CheckCircle2, Edit3, FileUp, Plus, Search, AlertTriangle, ArrowRight, X } from 'lucide-react';
 import { DairyFarmProfile, GeneratedDairyDossier, SwineFarmProfile } from '../types/farm';
+import { getFarmFamilyContext } from '../data/farmContexts';
 import { DocumentImportBox, DocumentImportResult } from './DocumentImportBox';
+import { FarmContextView } from './FarmContextView';
 
 interface MasterTableViewProps {
   dossiers: GeneratedDairyDossier[];
@@ -37,6 +39,7 @@ export const MasterTableView: React.FC<MasterTableViewProps> = ({
   const [regionFilter, setRegionFilter] = useState('Toutes');
   const [editingFarm, setEditingFarm] = useState<DairyFarmProfile | null>(null);
   const [isNewModal, setIsNewModal] = useState(false);
+  const [contextModalDossier, setContextModalDossier] = useState<GeneratedDairyDossier | null>(null);
   const [importBanner, setImportBanner] = useState<{
     farm: DairyFarmProfile;
     summary: string;
@@ -350,11 +353,20 @@ export const MasterTableView: React.FC<MasterTableViewProps> = ({
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setContextModalDossier(d)}
+                          className="inline-flex items-center gap-1 rounded border border-emerald-700/30 bg-emerald-50/80 px-2 py-1 text-[11px] font-medium text-emerald-900 hover:bg-emerald-100 whitespace-nowrap cursor-pointer"
+                          title="Consulter le contexte et la Fiche famille"
+                        >
+                          <BookOpen className="h-3 w-3" />
+                          Contexte
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setIsNewModal(false);
                             setEditingFarm({ ...p });
                           }}
-                          className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                          className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                           title="Modifier les paramètres"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -362,7 +374,7 @@ export const MasterTableView: React.FC<MasterTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectFarm(p.id)}
-                          className="inline-flex items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           Dossier
                           <ArrowRight className="h-3 w-3" />
@@ -579,6 +591,56 @@ export const MasterTableView: React.FC<MasterTableViewProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Consultation Contexte / Fiche famille */}
+      {contextModalDossier && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4">
+          <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+                  Consultation du contexte de la ferme
+                </div>
+                <div className="text-sm font-bold text-slate-900">
+                  {contextModalDossier.profile.isReference
+                    ? 'Réf. — '
+                    : `#${String(contextModalDossier.profile.rank).padStart(2, '0')} — `}
+                  {contextModalDossier.profile.name}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = contextModalDossier.profile.id;
+                    setContextModalDossier(null);
+                    onSelectFarm(targetId);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#162d4a] cursor-pointer"
+                >
+                  Ouvrir le dossier complet
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContextModalDossier(null)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Fermer
+                </button>
+              </div>
+            </div>
+            <div className="overflow-y-auto p-5">
+              <FarmContextView
+                profile={contextModalDossier.profile}
+                context={getFarmFamilyContext(contextModalDossier.profile)}
+                totalHectares={contextModalDossier.paef.totalHectares}
+              />
+            </div>
           </div>
         </div>
       )}

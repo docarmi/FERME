@@ -2,7 +2,7 @@ import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useState } 
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { LogIn, LogOut, RotateCcw } from 'lucide-react';
 import {
-  DEFAULT_17_DAIRY_FARMS,
+  DEFAULT_STUDENT_DAIRY_FARMS,
   DEFAULT_SWINE_FARMS,
   FERME_MASKITA_REFERENCE,
 } from './data/masterFarms';
@@ -10,6 +10,7 @@ import { generateDairyDossier } from './engine/dairyEngine';
 import { generateSwineDossier } from './engine/swineEngine';
 import {
   auth,
+  deleteUserDairyFarm,
   loadUserDairyFarms,
   loadUserSwineFarms,
   saveUserDairyFarm,
@@ -59,9 +60,15 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
   }
 }
 
-const STORAGE_DAIRY_KEY = 'gtea_dairy_farms_v1';
+const STORAGE_DAIRY_KEY = 'gtea_dairy_farms_v2';
+const LEGACY_STORAGE_DAIRY_KEY = 'gtea_dairy_farms_v1';
 const STORAGE_SWINE_KEY = 'gtea_swine_farms_v1';
 const STORAGE_LOGS_KEY = 'gtea_query_logs_v1';
+
+const BASELINE_IDS = new Set([
+  'maskita-ref',
+  ...Array.from({ length: 17 }, (_, i) => `ferme-${String(i + 1).padStart(2, '0')}`),
+]);
 
 function loadInitialDairyFarms(): DairyFarmProfile[] {
   try {
@@ -70,10 +77,20 @@ function loadInitialDairyFarms(): DairyFarmProfile[] {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_DAIRY_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw);
+      if (Array.isArray(legacyParsed)) {
+        const customFarms = legacyParsed.filter(
+          (f: DairyFarmProfile) => f && typeof f.id === 'string' && !BASELINE_IDS.has(f.id)
+        );
+        return [FERME_MASKITA_REFERENCE, ...DEFAULT_STUDENT_DAIRY_FARMS, ...customFarms];
+      }
+    }
   } catch {
     // ignore storage errors
   }
-  return [FERME_MASKITA_REFERENCE, ...DEFAULT_17_DAIRY_FARMS];
+  return [FERME_MASKITA_REFERENCE, ...DEFAULT_STUDENT_DAIRY_FARMS];
 }
 
 function loadInitialSwineFarms(): SwineFarmProfile[] {
@@ -124,10 +141,24 @@ function MainApp() {
             loadUserSwineFarms(firebaseUser.uid),
           ]);
           if (cloudDairy.length > 0) {
-            setDairyFarms(cloudDairy);
+            const hasStalePlaceholder = cloudDairy.some(
+              (f) => f.id === 'ferme-01' && f.name.includes('Érables Bleus')
+            );
+            if (hasStalePlaceholder) {
+              const baseline = [FERME_MASKITA_REFERENCE, ...DEFAULT_STUDENT_DAIRY_FARMS];
+              const existingIds = new Set(cloudDairy.map((f) => f.id));
+              const customCloud = cloudDairy.filter((f) => !BASELINE_IDS.has(f.id));
+              await Promise.all([
+                ...baseline.map((f) => saveUserDairyFarm(firebaseUser.uid, f, !existingIds.has(f.id))),
+                ...(existingIds.has('ferme-17') ? [deleteUserDairyFarm(firebaseUser.uid, 'ferme-17')] : []),
+              ]);
+              setDairyFarms([...baseline, ...customCloud]);
+            } else {
+              setDairyFarms(cloudDairy);
+            }
           } else {
             // Seed user's Firestore workspace with baseline farms on first login
-            const baseline = [FERME_MASKITA_REFERENCE, ...DEFAULT_17_DAIRY_FARMS];
+            const baseline = [FERME_MASKITA_REFERENCE, ...DEFAULT_STUDENT_DAIRY_FARMS];
             await Promise.all(baseline.map((f) => saveUserDairyFarm(firebaseUser.uid, f, true)));
           }
           if (cloudSwine.length > 0) {
@@ -281,13 +312,17 @@ function MainApp() {
   };
 
   const handleResetDefaults = async () => {
-    const baseline = [FERME_MASKITA_REFERENCE, ...DEFAULT_17_DAIRY_FARMS];
+    const baseline = [FERME_MASKITA_REFERENCE, ...DEFAULT_STUDENT_DAIRY_FARMS];
+    const hasStale17 = dairyFarms.some((f) => f.id === 'ferme-17');
     setDairyFarms(baseline);
     setSwineFarms(DEFAULT_SWINE_FARMS);
     setActiveDairyId('maskita-ref');
     setActiveSwineId('porc-01');
     if (user) {
-      await Promise.all(baseline.map((f) => saveUserDairyFarm(user.uid, f, false)));
+      await Promise.all([
+        ...baseline.map((f) => saveUserDairyFarm(user.uid, f, false)),
+        ...(hasStale17 ? [deleteUserDairyFarm(user.uid, 'ferme-17')] : []),
+      ]);
     }
   };
 
@@ -369,7 +404,7 @@ function MainApp() {
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              {activeNav === 'master' && 'Parc des 17 fermes laitières fictives et modèle Ferme Maskita'}
+              {activeNav === 'master' && 'Parc des 16 fermes laitières fictives et modèle Ferme Maskita'}
               {activeNav === 'dairy' && `Dossier complet — ${activeDairyDossier.profile.name}`}
               {activeNav === 'swine' && 'Générateur budgétaire porcin naisseur-finisseur'}
               {activeNav === 'query' && 'Interrogation intelligente, ajustements et audit croisé'}
@@ -387,7 +422,7 @@ function MainApp() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Réinitialiser les 17 fermes
+              Réinitialiser les 16 fermes
             </button>
           )}
         </div>
